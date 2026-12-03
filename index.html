@@ -5,24 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>حاسبة الأرشيف</title>
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--bd:#e3e1da;--ac:#1d6b57;--acx:#fff;--warn:#b5471f;--ok:#e6f2ed;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--tx:#f0efea;--mut:#a09f99;--bd:#33332f;--ac:#4fb594;--acx:#0d1f19;--warn:#e8845a;--ok:#1b2b25}}
+:root{--bg:#3b0f7a;--card:#5b21b6;--tx:#fff;--mut:#ddd6fe;--bd:#8b5cf6;--ac:#c4b5fd;--acx:#2e1065;--warn:#fda4af;--ok:#6d28d9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
 .w{max-width:620px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0 14px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 14px}
+h1{font-size:22px;margin:0}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .st{text-align:center}.st b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.st span{font-size:12px;color:var(--mut)}
 .row{display:flex;gap:8px}
-input{flex:1;min-width:0;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit}
-input.p{flex:0 0 90px}
+input,select{flex:1;min-width:0;padding:12px;border:2px solid #facc15;border-radius:10px;background:#fde047;color:#1d1d1b;font-size:16px;font-family:inherit}
+input::placeholder{color:#78650a}
+.ft{text-align:center;color:var(--mut);font-size:13px;margin:24px 0 8px;direction:ltr}
 button{font-family:inherit;font-size:15px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 14px;cursor:pointer}
 button.pr{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
 .f.run{border-color:var(--ac);background:var(--ok)}
 .f .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .nm{font-weight:600;word-break:break-all}
+.lk{cursor:pointer;text-decoration:underline;text-decoration-color:var(--bd);text-underline-offset:4px}
 .pg{color:var(--mut);font-size:14px}
 .t{font-size:32px;font-variant-numeric:tabular-nums;font-weight:700;margin:6px 0;direction:ltr;text-align:center}
 .acts{display:flex;gap:8px;flex-wrap:wrap}.acts button{flex:1}
@@ -31,106 +33,231 @@ button.pr{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weig
 .x{border:none;background:none;color:var(--warn);padding:4px 8px;font-size:18px}
 .empty{text-align:center;color:var(--mut);padding:24px}
 h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
-.tg .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
-.bar{height:12px;background:var(--bd);border-radius:8px;overflow:hidden;margin:10px 0}
-.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
-.rem{text-align:center;font-weight:600;font-size:17px}
-.rem.ok{color:var(--ac)}.rem.no{color:var(--warn)}
-.trow{display:flex;align-items:center;gap:8px;justify-content:center;font-size:14px;color:var(--mut);margin-top:8px}
-.trow input{flex:0 0 90px;padding:6px;text-align:center}
+.half{margin-top:12px;padding-top:12px;border-top:1px solid var(--bd);text-align:center}
+.half b{display:block;font-size:20px;color:var(--ac);margin-top:2px}
+.half span{font-size:13px;color:var(--mut)}
+.ic{font-size:12px;margin-inline-start:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px));z-index:20}
+.modal[hidden]{display:none}
+.mc{background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:560px}
+.mc h3{margin:16px 0 8px;font-size:16px}
+.mc img{width:100%;border-radius:10px;margin:12px 0;border:1px solid var(--bd)}
+.noimg{background:var(--bg);border:1px dashed var(--bd);border-radius:10px;padding:32px 12px;text-align:center;color:var(--mut);margin:12px 0}
+.info{margin-bottom:12px;font-size:15px}.info div{padding:4px 0}
+.sc{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ac);color:var(--acx);padding:12px;border-radius:12px;text-align:center;font-weight:600;z-index:30}
+.toast[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="w">
-<h1>📂 حاسبة الأرشيف</h1>
+<div class="hd"><h1>📂 حاسبة الأرشيف</h1><button id="adm">⚙️ أدمن</button></div>
 <div class="card stats">
-<div class="st"><b id="sp">0</b><span>ورقة</span></div>
+<div class="st"><b id="sp">0</b><span>ورقة (الكل)</span></div>
 <div class="st"><b id="st" dir="ltr">0:00:00</b><span>إجمالي الوقت</span></div>
 <div class="st"><b id="sr">0</b><span>ورقة / ساعة</span></div>
 </div>
-<div class="card tg">
-<div class="big"><span id="tp">0</span> / <span id="tt">800</span></div>
-<div class="bar"><i id="pb"></i></div>
-<div class="rem" id="rem"></div>
-<div class="trow">التارجت اليومي: <input id="tgi" type="number" inputmode="numeric" min="1"> ورقة · وقت النهاردة: <b id="tdt" dir="ltr">0:00:00</b></div>
+<div class="card">
+<div class="stats">
+<div class="st"><b id="tp">0</b><span>صورت النهاردة</span></div>
+<div class="st"><b id="tf">0</b><span>أوامر شغل</span></div>
+<div class="st"><b id="tdt" dir="ltr">0:00:00</b><span>وقت النهاردة</span></div>
+</div>
+<div class="half"><span>مقسوم على ٢</span><b id="th">0</b></div>
 </div>
 <div class="card">
 <div class="row" style="margin-bottom:8px">
-<input id="n" placeholder="اسم الملف (مثلاً 1_8_2008)">
-<input id="c" class="p" type="number" inputmode="numeric" min="1" placeholder="الأوراق">
+<input id="n" placeholder="أمر الشغل">
 </div>
-<button class="pr" style="width:100%" id="add">+ إضافة ملف</button>
+<button class="pr" style="width:100%" id="add">+ إضافة أمر شغل</button>
 </div>
+<input id="q" type="search" placeholder="🔍 ابحث عن أمر شغل" style="width:100%;flex:none;margin-bottom:12px">
 <div id="list"></div>
+<div class="ft">Created by Hesham Ibrahim</div>
 </div>
+<input type="file" id="fi" accept="image/*" hidden>
+
+<div class="modal" id="md" hidden><div class="mc">
+<div id="mb"></div>
+<div class="acts"><button id="mimg" class="pr">📷 صورة الملف</button><button id="mx">إغلاق</button></div>
+</div></div>
+
+<div class="modal" id="am" hidden><div class="mc">
+<div class="nm" style="font-size:18px">⚙️ قائمة الأدمن</div>
+<h3>⏰ انتهاء الدوام</h3>
+<div class="row"><input type="time" id="ae"><button id="aes" class="pr">حفظ</button></div>
+<div class="pg" id="aen" style="margin-top:6px"></div>
+<h3>🗓 جدول إيقاف التايمر</h3>
+<div class="row"><input type="date" id="ad"><input type="time" id="atm"></div>
+<div class="row" style="margin-top:8px"><select id="ar"><option value="once">مرة واحدة (في التاريخ ده)</option><option value="daily">كل يوم (الساعة بس)</option></select><button id="aa" class="pr">+ إضافة</button></div>
+<div id="al" style="margin-top:8px"></div>
+<div class="acts" style="margin-top:14px"><button id="asum">ملخص النهاردة</button><button id="ax" class="pr">إغلاق</button></div>
+</div></div>
+
+<div class="modal" id="em" hidden><div class="mc">
+<div id="eb"></div>
+<div class="acts"><button id="ex" class="pr">تمام</button></div>
+</div></div>
+
+<div class="toast" id="ts" hidden></div>
+
 <script>
 const KEY="archive_tracker_v1";
-let files=[];
+let files=[],q="",pick=null,cur=null,db=null;
+let cfg={end:"",sched:[],shown:""};
 try{files=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){files=[]}
+try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY+"_cfg")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(files))}catch(e){}};
+const saveCfg=()=>{try{localStorage.setItem(KEY+"_cfg",JSON.stringify(cfg))}catch(e){}};
 const $=id=>document.getElementById(id);
 const el=f=>f.elapsed+(f.since?Date.now()-f.since:0);
 const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/3600)+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 const rate=(p,ms)=>ms>=10000?Math.round(p/(ms/3600000)):0;
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mins=ms=>ms<60000?"أقل من دقيقة":Math.round(ms/60000)+" دقيقة";
+const halfTxt=p=>p%2?Math.ceil(p/2)+" و "+Math.floor(p/2):String(p/2);
+const atT=(d,hm)=>{const [h,m]=hm.split(":").map(Number);const x=new Date(d);x.setHours(h,m,0,0);return x.getTime()};
+function toast(m){const t=$("ts");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},7000)}
+/* تخزين الصور في IndexedDB */
+const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open("archive_img",1);r.onupgradeneeded=()=>r.result.createObjectStore("i");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+async function dbop(mode,fn){const d=db||(db=await idb());return new Promise((res,rej)=>{const t=d.transaction("i",mode);const r=fn(t.objectStore("i"));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}
+const putImg=(id,v)=>dbop("readwrite",s=>s.put(v,id));
+const getImg=id=>dbop("readonly",s=>s.get(id));
+const delImg=id=>dbop("readwrite",s=>s.delete(id));
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};im.onerror=rej;im.src=u})}
 function pause(f){if(f.since){f.elapsed+=Date.now()-f.since;f.since=null}}
 function act(id,a){
  const f=files.find(x=>x.id===id);if(!f)return;
+ let ask=false;
  if(a==="start"){files.forEach(pause);f.since=Date.now()}
  else if(a==="pause")pause(f);
- else if(a==="done"){pause(f);f.done=true;f.doneAt=Date.now()}
+ else if(a==="done"){
+  const t=Date.now(),v=prompt("صورت كام ورقة؟");
+  if(v===null)return;
+  const n=parseInt(v,10);
+  if(!n||n<1){alert("اكتب عدد صحيح");return}
+  if(f.since){f.elapsed+=t-f.since;f.since=null}
+  f.pages=n;f.done=true;f.doneAt=Date.now();ask=true}
  else if(a==="reopen")f.done=false;
  else if(a==="reset"){if(confirm("تصفير الوقت؟")){f.elapsed=0;f.since=null}}
- else if(a==="del"){if(confirm("حذف الملف؟"))files=files.filter(x=>x.id!==id)}
+ else if(a==="del"){if(confirm("حذف أمر الشغل؟")){files=files.filter(x=>x.id!==id);delImg(id).catch(()=>{})}}
  save();render();
+ if(ask){pick=id;$("fi").value="";$("fi").click()}
 }
+$("fi").onchange=async e=>{
+ const file=e.target.files[0],f=files.find(x=>x.id===pick);
+ if(!file||!f)return;
+ try{await putImg(f.id,await shrink(file));f.img=true;save();render();if(cur===f.id)showM()}
+ catch(err){alert("مقدرتش أحفظ الصورة")}
+};
 function card(f){
  const run=!!f.since;
  let b;
  if(f.done)b=`<button onclick="act(${f.id},'reopen')">إعادة فتح</button>`;
  else b=(run?`<button onclick="act(${f.id},'pause')">⏸ إيقاف مؤقت</button>`:`<button class="pr" onclick="act(${f.id},'start')">▶ ${f.elapsed?"استكمال":"ابدأ"}</button>`)
   +`<button onclick="act(${f.id},'done')">✓ خلصت</button>`+(f.elapsed&&!run?`<button onclick="act(${f.id},'reset')">↺</button>`:"");
- return `<div class="card f ${run?"run":""} ${f.done?"done":""}"><div class="top"><div><div class="nm">${esc(f.name)}</div><div class="pg">${f.pages} ورقة</div></div><button class="x" onclick="act(${f.id},'del')">✕</button></div>
+ return `<div class="card f ${run?"run":""} ${f.done?"done":""}"><div class="top"><div><div class="nm lk" onclick="openM(${f.id})">${esc(f.name)}${f.img?'<span class="ic">🖼️</span>':""}</div><div class="pg">${f.done?f.pages+" ورقة":""}</div></div><button class="x" onclick="act(${f.id},'del')">✕</button></div>
  <div class="t" data-id="${f.id}">${fmt(el(f))}</div>
- <div class="rate" data-r="${f.id}">${f.done||run||f.elapsed?rate(f.pages,el(f))+" ورقة / ساعة":""}</div>
+ <div class="rate" data-r="${f.id}">${f.done?rate(f.pages,el(f))+" ورقة / ساعة":""}</div>
  <div class="acts">${b}</div></div>`;
 }
 function render(){
- const a=files.filter(f=>!f.done),d=files.filter(f=>f.done);
+ const s=q.trim().toLowerCase(),m=files.filter(f=>!s||f.name.toLowerCase().includes(s));
+ const a=m.filter(f=>!f.done),d=m.filter(f=>f.done);
  let h=a.map(card).join("");
- if(!files.length)h='<div class="empty">ضيف أول ملف وابدأ التايمر</div>';
+ if(!files.length)h='<div class="empty">ضيف أول أمر شغل وابدأ التايمر</div>';
+ else if(!m.length)h='<div class="empty">مفيش أمر شغل بالاسم ده</div>';
  if(d.length)h+="<h2>المنتهية ("+d.length+")</h2>"+d.map(card).join("");
  $("list").innerHTML=h;tick();
+}
+function today(){
+ let p=0,m=0,c=0;const td=new Date().toDateString();
+ files.forEach(f=>{if(f.done&&new Date(f.doneAt||f.id).toDateString()===td){p+=f.pages;m+=el(f);c++}});
+ return{p,m,c};
 }
 function tick(){
  let p=0,t=0;
  files.forEach(f=>{
   const ms=el(f);
-  if(f.done||f.elapsed||f.since){p+=f.done?f.pages:0}
-  if(f.done)t+=ms;
+  if(f.done){p+=f.pages;t+=ms}
   const e=document.querySelector(`[data-id="${f.id}"]`);if(e)e.textContent=fmt(ms);
-  const r=document.querySelector(`[data-r="${f.id}"]`);if(r&&(f.since||f.done||f.elapsed))r.textContent=rate(f.pages,ms)+" ورقة / ساعة";
+  const r=document.querySelector(`[data-r="${f.id}"]`);if(r&&f.done)r.textContent=rate(f.pages,ms)+" ورقة / ساعة";
  });
  $("sp").textContent=p;$("st").textContent=fmt(t);$("sr").textContent=rate(p,t);
- let tp=0,tm=0;const td=new Date().toDateString();
- files.forEach(f=>{if(f.done&&(!f.doneAt||new Date(f.doneAt).toDateString()===td)){tp+=f.pages;tm+=el(f)}});
- $("tp").textContent=tp;$("tt").textContent=target;$("tdt").textContent=fmt(tm);
- $("pb").style.width=Math.min(100,tp/target*100)+"%";
- const r=$("rem");
- if(tp>=target){r.className="rem ok";r.textContent="✅ حققت التارجت"+(tp>target?" وزيادة "+(tp-target)+" ورقة":"")}
- else{r.className="rem no";r.textContent="ناقصك "+(target-tp)+" ورقة"}
+ const s=today();
+ $("tp").textContent=s.p;$("tf").textContent=s.c;$("tdt").textContent=fmt(s.m);$("th").textContent=halfTxt(s.p);
 }
-$("add").onclick=()=>{
- const n=$("n").value.trim(),c=parseInt($("c").value,10);
- if(!n||!c||c<1){alert("اكتب اسم الملف وعدد الأوراق");return}
- files.unshift({id:Date.now(),name:n,pages:c,elapsed:0,since:null,done:false});
- $("n").value="";$("c").value="";save();render();
+/* الجدول وانتهاء الدوام */
+function nextEv(since,now){
+ let best=null;
+ const add=t=>{if(t>since&&t<=now&&(best===null||t<best))best=t};
+ const hms=[];if(cfg.end)hms.push(cfg.end);
+ cfg.sched.forEach(s=>{if(s.rep==="daily")hms.push(s.time);else add(new Date(s.date+"T"+s.time).getTime())});
+ for(let d=new Date(since),i=0;i<40&&d.getTime()<=now+864e5;i++,d.setDate(d.getDate()+1)){hms.forEach(h=>add(atT(d,h)))}
+ return best;
+}
+function showEnd(){
+ const s=today();
+ $("eb").innerHTML=`<div class="nm" style="font-size:20px">🎉 انتهى الدوام</div><div class="info"><div>📄 صورت النهاردة: <b>${s.p} ورقة</b></div><div>🗂 أوامر الشغل: <b>${s.c}</b></div><div>⏱ وقت الشغل: <b>${fmt(s.m)}</b></div></div><div class="half"><span>مقسوم على ٢</span><b>${halfTxt(s.p)}</b></div>`;
+ $("em").hidden=false;
+}
+function enforce(){
+ let ch=false;
+ files.forEach(f=>{if(f.since){const t=nextEv(f.since,Date.now());if(t){f.elapsed+=t-f.since;f.since=null;ch=true}}});
+ if(ch){save();render();toast("⏸ التايمر وقف تلقائي حسب الجدول")}
+ if(cfg.end){
+  const k=new Date().toDateString();
+  if(Date.now()>=atT(new Date(),cfg.end)&&cfg.shown!==k){cfg.shown=k;saveCfg();showEnd()}
+ }
+}
+/* قائمة الأدمن */
+function renderAdmin(){
+ $("aen").textContent=cfg.end?"انتهاء الدوام الساعة "+cfg.end+" (التايمر بيقف تلقائي ويظهر لك الملخص)":"لسه ما حددتش ساعة انتهاء الدوام";
+ $("al").innerHTML=cfg.sched.length?cfg.sched.map(s=>`<div class="sc"><span>${s.rep==="daily"?"🔁 كل يوم":"📅 "+s.date} · ⏰ ${s.time}</span><button class="x" onclick="delS(${s.id})">✕</button></div>`).join(""):'<div class="pg">مفيش جدول مضاف</div>';
+}
+function delS(id){cfg.sched=cfg.sched.filter(s=>s.id!==id);saveCfg();renderAdmin()}
+$("adm").onclick=()=>{$("ae").value=cfg.end;renderAdmin();$("am").hidden=false};
+$("ax").onclick=()=>{$("am").hidden=true};
+$("aes").onclick=()=>{
+ const v=$("ae").value;cfg.end=v;
+ cfg.shown=v&&Date.now()>=atT(new Date(),v)?new Date().toDateString():"";
+ saveCfg();renderAdmin();toast(v?"✅ اتحفظ وقت انتهاء الدوام":"تم مسح وقت انتهاء الدوام");
 };
-let target=800;
-try{const s=parseInt(localStorage.getItem(KEY+"_target"),10);if(s>0)target=s}catch(e){}
-$("tgi").value=target;
-$("tgi").oninput=()=>{const v=parseInt($("tgi").value,10);if(v>0){target=v;try{localStorage.setItem(KEY+"_target",v)}catch(e){}tick()}};
-setInterval(tick,1000);
+$("aa").onclick=()=>{
+ const rep=$("ar").value,d=$("ad").value,t=$("atm").value;
+ if(!t||(rep==="once"&&!d)){alert(rep==="once"?"اختار التاريخ والوقت":"اختار الوقت");return}
+ cfg.sched.push({id:Date.now(),rep,date:d,time:t});saveCfg();
+ $("ad").value="";$("atm").value="";renderAdmin();
+};
+$("asum").onclick=()=>{$("am").hidden=true;showEnd()};
+$("ex").onclick=()=>{$("em").hidden=true};
+$("am").onclick=e=>{if(e.target===$("am"))$("am").hidden=true};
+$("em").onclick=e=>{if(e.target===$("em"))$("em").hidden=true};
+/* نافذة تفاصيل أمر الشغل */
+function openM(id){cur=id;$("md").hidden=false;showM()}
+function closeM(){cur=null;$("md").hidden=true}
+async function showM(){
+ const f=files.find(x=>x.id===cur);if(!f){closeM();return}
+ let src="";try{if(f.img)src=(await getImg(f.id))||""}catch(e){}
+ const ms=el(f);
+ const info=f.done
+  ?`<div>📄 صورت: <b>${f.pages} ورقة</b></div><div>📅 تاريخ التصوير: <b>${new Date(f.doneAt||f.id).toLocaleString("ar-EG",{dateStyle:"full",timeStyle:"short"})}</b></div><div>⏱ خلصته في: <b>${mins(ms)}</b> (${fmt(ms)})</div>`
+  :`<div>⏳ لسه ما خلصش — الوقت لحد دلوقتي: <b>${mins(ms)}</b></div>`;
+ $("mb").innerHTML=`<div class="nm">${esc(f.name)}</div>`+(src?`<img src="${src}" alt="">`:`<div class="noimg">مفيش صورة للملف لسه</div>`)+`<div class="info">${info}</div>`;
+ $("mimg").textContent=src?"📷 غيّر الصورة":"📷 ضيف صورة";
+}
+$("mimg").onclick=()=>{pick=cur;$("fi").value="";$("fi").click()};
+$("mx").onclick=closeM;
+$("md").onclick=e=>{if(e.target===$("md"))closeM()};
+$("q").oninput=e=>{q=e.target.value;render()};
+$("add").onclick=()=>{
+ const n=$("n").value.trim();
+ if(!n){alert("اكتب أمر الشغل");return}
+ files.unshift({id:Date.now(),name:n,pages:0,elapsed:0,since:null,done:false});
+ $("n").value="";save();render();
+};
+enforce();
+setInterval(()=>{enforce();tick()},1000);
 render();
 </script>
 </body>
