@@ -38,6 +38,7 @@ h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
 .half span{font-size:13px;color:var(--mut)}
 .ic{font-size:12px;margin-inline-start:4px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px));z-index:20}
+#pm{z-index:25}
 .modal[hidden]{display:none}
 .mc{background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:560px}
 .mc h3{margin:16px 0 8px;font-size:16px}
@@ -45,8 +46,11 @@ h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
 .noimg{background:var(--bg);border:1px dashed var(--bd);border-radius:10px;padding:32px 12px;text-align:center;color:var(--mut);margin:12px 0}
 .info{margin-bottom:12px;font-size:15px}.info div{padding:4px 0}
 .sc{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}
+.sc .bt{display:flex;gap:2px}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ac);color:var(--acx);padding:12px;border-radius:12px;text-align:center;font-weight:600;z-index:30}
 .toast[hidden]{display:none}
+#af,#alog{max-height:220px;overflow-y:auto}
+.lkd{font-size:13px;color:var(--warn);text-align:center;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -72,6 +76,7 @@ h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
 <button class="pr" style="width:100%" id="add">+ إضافة أمر شغل</button>
 </div>
 <input id="q" type="search" placeholder="🔍 ابحث عن أمر شغل" style="width:100%;flex:none;margin-bottom:12px">
+<div id="lkd" class="lkd" hidden>🔒 التايمر واقف حسب الجدول — لازم الرمز عشان تكمل</div>
 <div id="list"></div>
 <div class="ft">Created by Hesham Ibrahim</div>
 </div>
@@ -91,7 +96,23 @@ h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
 <div class="row"><input type="date" id="ad"><input type="time" id="atm"></div>
 <div class="row" style="margin-top:8px"><select id="ar"><option value="once">مرة واحدة (في التاريخ ده)</option><option value="daily">كل يوم (الساعة بس)</option></select><button id="aa" class="pr">+ إضافة</button></div>
 <div id="al" style="margin-top:8px"></div>
+<h3>🔓 سجل فتح التايمر بعد الإيقاف</h3>
+<div id="alog"></div>
+<h3>➕ إضافة ملف</h3>
+<input id="afn" placeholder="اسم الملف / أمر الشغل" style="width:100%;flex:none;margin-bottom:8px">
+<div class="row"><input id="afp" type="number" inputmode="numeric" min="1" placeholder="عدد الأوراق"><input id="afm" type="number" inputmode="decimal" min="0" placeholder="الوقت بالدقايق"></div>
+<div class="pg" style="margin:8px 0 4px">تاريخ التصوير</div>
+<div class="row"><input id="afd" type="date"><button id="afa" class="pr">+ إضافة</button></div>
+<div class="pg" style="margin-top:6px">لو كتبت عدد الأوراق الملف هيتضاف خلصان، ولو سيبتها فاضي هيتضاف جديد.</div>
+<h3>🗑 مسح / تصفير ملف</h3>
+<div id="af"></div>
 <div class="acts" style="margin-top:14px"><button id="asum">ملخص النهاردة</button><button id="ax" class="pr">إغلاق</button></div>
+</div></div>
+
+<div class="modal" id="pm" hidden><div class="mc">
+<div class="nm" style="font-size:18px">🔒 اكتب الرمز</div>
+<input type="password" id="pin" inputmode="numeric" placeholder="الرمز" style="width:100%;margin:12px 0">
+<div class="acts"><button id="pok" class="pr">دخول</button><button id="pno">إلغاء</button></div>
 </div></div>
 
 <div class="modal" id="em" hidden><div class="mc">
@@ -103,10 +124,11 @@ h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
 
 <script>
 const KEY="archive_tracker_v1";
-let files=[],q="",pick=null,cur=null,db=null;
-let cfg={end:"",sched:[],shown:""};
+let files=[],q="",pick=null,cur=null,db=null,pinCb=null;
+let cfg={end:"",sched:[],shown:"",locked:false,log:[]};
 try{files=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){files=[]}
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY+"_cfg")||"{}"))}catch(e){}
+if(!Array.isArray(cfg.log))cfg.log=[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(files))}catch(e){}};
 const saveCfg=()=>{try{localStorage.setItem(KEY+"_cfg",JSON.stringify(cfg))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -117,7 +139,10 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&qu
 const mins=ms=>ms<60000?"أقل من دقيقة":Math.round(ms/60000)+" دقيقة";
 const halfTxt=p=>p%2?Math.ceil(p/2)+" و "+Math.floor(p/2):String(p/2);
 const atT=(d,hm)=>{const [h,m]=hm.split(":").map(Number);const x=new Date(d);x.setHours(h,m,0,0);return x.getTime()};
+const dtxt=t=>new Date(t).toLocaleString("ar-EG",{dateStyle:"full",timeStyle:"short"});
 function toast(m){const t=$("ts");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},7000)}
+/* نافذة الرمز */
+function askPin(cb){pinCb=cb;$("pin").value="";$("pm").hidden=false;setTimeout(()=>$("pin").focus(),50)}
 /* تخزين الصور في IndexedDB */
 const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open("archive_img",1);r.onupgradeneeded=()=>r.result.createObjectStore("i");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
 async function dbop(mode,fn){const d=db||(db=await idb());return new Promise((res,rej)=>{const t=d.transaction("i",mode);const r=fn(t.objectStore("i"));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}
@@ -129,6 +154,10 @@ function pause(f){if(f.since){f.elapsed+=Date.now()-f.since;f.since=null}}
 function act(id,a){
  const f=files.find(x=>x.id===id);if(!f)return;
  let ask=false;
+ if(a==="start"&&cfg.locked){
+  askPin(()=>{cfg.locked=false;cfg.log.push({t:Date.now(),name:f.name});saveCfg();render();act(id,"start")});
+  return;
+ }
  if(a==="start"){files.forEach(pause);f.since=Date.now()}
  else if(a==="pause")pause(f);
  else if(a==="done"){
@@ -154,14 +183,15 @@ function card(f){
  const run=!!f.since;
  let b;
  if(f.done)b=`<button onclick="act(${f.id},'reopen')">إعادة فتح</button>`;
- else b=(run?`<button onclick="act(${f.id},'pause')">⏸ إيقاف مؤقت</button>`:`<button class="pr" onclick="act(${f.id},'start')">▶ ${f.elapsed?"استكمال":"ابدأ"}</button>`)
-  +`<button onclick="act(${f.id},'done')">✓ خلصت</button>`+(f.elapsed&&!run?`<button onclick="act(${f.id},'reset')">↺</button>`:"");
- return `<div class="card f ${run?"run":""} ${f.done?"done":""}"><div class="top"><div><div class="nm lk" onclick="openM(${f.id})">${esc(f.name)}${f.img?'<span class="ic">🖼️</span>':""}</div><div class="pg">${f.done?f.pages+" ورقة":""}</div></div><button class="x" onclick="act(${f.id},'del')">✕</button></div>
+ else b=(run?`<button onclick="act(${f.id},'pause')">⏸ إيقاف مؤقت</button>`:`<button class="pr" onclick="act(${f.id},'start')">${cfg.locked?"🔒 ":"▶ "}${f.elapsed?"استكمال":"ابدأ"}</button>`)
+  +`<button onclick="act(${f.id},'done')">✓ خلصت</button>`;
+ return `<div class="card f ${run?"run":""} ${f.done?"done":""}"><div class="top"><div><div class="nm lk" onclick="openM(${f.id})">${esc(f.name)}${f.img?'<span class="ic">🖼️</span>':""}</div><div class="pg">${f.done?f.pages+" ورقة":""}</div></div></div>
  <div class="t" data-id="${f.id}">${fmt(el(f))}</div>
  <div class="rate" data-r="${f.id}">${f.done?rate(f.pages,el(f))+" ورقة / ساعة":""}</div>
  <div class="acts">${b}</div></div>`;
 }
 function render(){
+ $("lkd").hidden=!cfg.locked;
  const s=q.trim().toLowerCase(),m=files.filter(f=>!s||f.name.toLowerCase().includes(s));
  const a=m.filter(f=>!f.done),d=m.filter(f=>f.done);
  let h=a.map(card).join("");
@@ -204,7 +234,7 @@ function showEnd(){
 function enforce(){
  let ch=false;
  files.forEach(f=>{if(f.since){const t=nextEv(f.since,Date.now());if(t){f.elapsed+=t-f.since;f.since=null;ch=true}}});
- if(ch){save();render();toast("⏸ التايمر وقف تلقائي حسب الجدول")}
+ if(ch){cfg.locked=true;saveCfg();save();render();toast("⏸ التايمر وقف تلقائي حسب الجدول")}
  if(cfg.end){
   const k=new Date().toDateString();
   if(Date.now()>=atT(new Date(),cfg.end)&&cfg.shown!==k){cfg.shown=k;saveCfg();showEnd()}
@@ -214,9 +244,30 @@ function enforce(){
 function renderAdmin(){
  $("aen").textContent=cfg.end?"انتهاء الدوام الساعة "+cfg.end+" (التايمر بيقف تلقائي ويظهر لك الملخص)":"لسه ما حددتش ساعة انتهاء الدوام";
  $("al").innerHTML=cfg.sched.length?cfg.sched.map(s=>`<div class="sc"><span>${s.rep==="daily"?"🔁 كل يوم":"📅 "+s.date} · ⏰ ${s.time}</span><button class="x" onclick="delS(${s.id})">✕</button></div>`).join(""):'<div class="pg">مفيش جدول مضاف</div>';
+ $("alog").innerHTML=cfg.log.length?cfg.log.slice().reverse().map(l=>`<div class="sc"><span>🔓 ${dtxt(l.t)}<br><span class="pg">${esc(l.name)}</span></span></div>`).join("")+`<div class="acts" style="margin-top:8px"><button onclick="clrLog()">مسح السجل</button></div>`:'<div class="pg">لسه مفيش حد فتح التايمر بعد الإيقاف</div>';
+ $("af").innerHTML=files.length?files.map(f=>`<div class="sc"><span>${esc(f.name)}${f.done?" · "+f.pages+" ورقة":""}</span><span class="bt"><button class="x" title="تصفير الوقت" onclick="resetF(${f.id})">↺</button><button class="x" title="مسح" onclick="delF(${f.id})">🗑</button></span></div>`).join(""):'<div class="pg">مفيش ملفات</div>';
 }
 function delS(id){cfg.sched=cfg.sched.filter(s=>s.id!==id);saveCfg();renderAdmin()}
-$("adm").onclick=()=>{$("ae").value=cfg.end;renderAdmin();$("am").hidden=false};
+function delF(id){act(id,"del");renderAdmin()}
+function resetF(id){act(id,"reset");renderAdmin()}
+function clrLog(){if(confirm("مسح سجل الفتح؟")){cfg.log=[];saveCfg();renderAdmin()}}
+$("afa").onclick=()=>{
+ const n=$("afn").value.trim(),p=parseInt($("afp").value,10)||0,m=parseFloat($("afm").value)||0,d=$("afd").value;
+ if(!n){alert("اكتب اسم الملف");return}
+ const f={id:Date.now(),name:n,pages:0,elapsed:0,since:null,done:false};
+ if(p>0){f.pages=p;f.done=true;f.elapsed=Math.round(m*60000);f.doneAt=d?new Date(d+"T12:00").getTime():Date.now()}
+ files.unshift(f);save();render();
+ $("afn").value="";$("afp").value="";$("afm").value="";$("afd").value="";
+ renderAdmin();toast("✅ اتضاف الملف");
+};
+$("adm").onclick=()=>askPin(()=>{$("ae").value=cfg.end;renderAdmin();$("am").hidden=false});
+$("pok").onclick=()=>{
+ if($("pin").value.trim()==="771"){$("pm").hidden=true;const cb=pinCb;pinCb=null;if(cb)cb()}
+ else{toast("❌ الرمز غلط");$("pin").value=""}
+};
+$("pno").onclick=()=>{$("pm").hidden=true;pinCb=null};
+$("pin").onkeydown=e=>{if(e.key==="Enter")$("pok").click()};
+$("pm").onclick=e=>{if(e.target===$("pm")){$("pm").hidden=true;pinCb=null}};
 $("ax").onclick=()=>{$("am").hidden=true};
 $("aes").onclick=()=>{
  const v=$("ae").value;cfg.end=v;
@@ -241,7 +292,7 @@ async function showM(){
  let src="";try{if(f.img)src=(await getImg(f.id))||""}catch(e){}
  const ms=el(f);
  const info=f.done
-  ?`<div>📄 صورت: <b>${f.pages} ورقة</b></div><div>📅 تاريخ التصوير: <b>${new Date(f.doneAt||f.id).toLocaleString("ar-EG",{dateStyle:"full",timeStyle:"short"})}</b></div><div>⏱ خلصته في: <b>${mins(ms)}</b> (${fmt(ms)})</div>`
+  ?`<div>📄 صورت: <b>${f.pages} ورقة</b></div><div>📅 تاريخ التصوير: <b>${dtxt(f.doneAt||f.id)}</b></div><div>⏱ خلصته في: <b>${mins(ms)}</b> (${fmt(ms)})</div>`
   :`<div>⏳ لسه ما خلصش — الوقت لحد دلوقتي: <b>${mins(ms)}</b></div>`;
  $("mb").innerHTML=`<div class="nm">${esc(f.name)}</div>`+(src?`<img src="${src}" alt="">`:`<div class="noimg">مفيش صورة للملف لسه</div>`)+`<div class="info">${info}</div>`;
  $("mimg").textContent=src?"📷 غيّر الصورة":"📷 ضيف صورة";
