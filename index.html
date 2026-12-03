@@ -104,7 +104,7 @@ h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
 <div class="pg" style="margin:8px 0 4px">تاريخ التصوير</div>
 <div class="row"><input id="afd" type="date"><button id="afa" class="pr">+ إضافة</button></div>
 <div class="pg" style="margin-top:6px">لو كتبت عدد الأوراق الملف هيتضاف خلصان، ولو سيبتها فاضي هيتضاف جديد.</div>
-<h3>🗑 مسح / تصفير ملف</h3>
+<h3>🗑 مسح / تصفير / إعادة فتح ملف</h3>
 <div id="af"></div>
 <div class="acts" style="margin-top:14px"><button id="asum">ملخص النهاردة</button><button id="ax" class="pr">إغلاق</button></div>
 </div></div>
@@ -113,6 +113,11 @@ h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
 <div class="nm" style="font-size:18px">🔒 اكتب الرمز</div>
 <input type="password" id="pin" inputmode="numeric" placeholder="الرمز" style="width:100%;margin:12px 0">
 <div class="acts"><button id="pok" class="pr">دخول</button><button id="pno">إلغاء</button></div>
+</div></div>
+
+<div class="modal" id="pgm" hidden><div class="mc">
+<div class="nm" style="font-size:18px;margin-bottom:12px">📄 صورت كام ورقة؟</div>
+<div class="row"><input type="number" id="pgn" inputmode="numeric" min="1" placeholder="عدد الأوراق"><button id="pgok" class="pr">تمام</button><button id="pgno">إلغاء</button></div>
 </div></div>
 
 <div class="modal" id="em" hidden><div class="mc">
@@ -124,7 +129,7 @@ h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
 
 <script>
 const KEY="archive_tracker_v1";
-let files=[],q="",pick=null,cur=null,db=null,pinCb=null;
+let files=[],q="",pick=null,cur=null,db=null,pinCb=null,pgId=null,pgT=0;
 let cfg={end:"",sched:[],shown:"",locked:false,log:[]};
 try{files=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){files=[]}
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY+"_cfg")||"{}"))}catch(e){}
@@ -160,19 +165,28 @@ function act(id,a){
  }
  if(a==="start"){files.forEach(pause);f.since=Date.now()}
  else if(a==="pause")pause(f);
- else if(a==="done"){
-  const t=Date.now(),v=prompt("صورت كام ورقة؟");
-  if(v===null)return;
-  const n=parseInt(v,10);
-  if(!n||n<1){alert("اكتب عدد صحيح");return}
-  if(f.since){f.elapsed+=t-f.since;f.since=null}
-  f.pages=n;f.done=true;f.doneAt=Date.now();ask=true}
+ else if(a==="done"){askPages(id);return}
  else if(a==="reopen")f.done=false;
  else if(a==="reset"){if(confirm("تصفير الوقت؟")){f.elapsed=0;f.since=null}}
  else if(a==="del"){if(confirm("حذف أمر الشغل؟")){files=files.filter(x=>x.id!==id);delImg(id).catch(()=>{})}}
  save();render();
  if(ask){pick=id;$("fi").value="";$("fi").click()}
 }
+/* نافذة عدد الأوراق */
+function askPages(id){pgId=id;pgT=Date.now();$("pgn").value="";$("pgm").hidden=false;setTimeout(()=>$("pgn").focus(),50)}
+function closePg(){$("pgm").hidden=true;pgId=null}
+$("pgok").onclick=()=>{
+ const f=files.find(x=>x.id===pgId),n=parseInt($("pgn").value,10);
+ if(!f){closePg();return}
+ if(!n||n<1){toast("❌ اكتب عدد صحيح");return}
+ if(f.since){f.elapsed+=pgT-f.since;f.since=null}
+ f.pages=n;f.done=true;f.doneAt=Date.now();
+ const id=f.id;closePg();save();render();
+ pick=id;$("fi").value="";$("fi").click();
+};
+$("pgno").onclick=closePg;
+$("pgn").onkeydown=e=>{if(e.key==="Enter")$("pgok").click()};
+$("pgm").onclick=e=>{if(e.target===$("pgm"))closePg()};
 $("fi").onchange=async e=>{
  const file=e.target.files[0],f=files.find(x=>x.id===pick);
  if(!file||!f)return;
@@ -182,7 +196,7 @@ $("fi").onchange=async e=>{
 function card(f){
  const run=!!f.since;
  let b;
- if(f.done)b=`<button onclick="act(${f.id},'reopen')">إعادة فتح</button>`;
+ if(f.done)b="";
  else b=(run?`<button onclick="act(${f.id},'pause')">⏸ إيقاف مؤقت</button>`:`<button class="pr" onclick="act(${f.id},'start')">${cfg.locked?"🔒 ":"▶ "}${f.elapsed?"استكمال":"ابدأ"}</button>`)
   +`<button onclick="act(${f.id},'done')">✓ خلصت</button>`;
  return `<div class="card f ${run?"run":""} ${f.done?"done":""}"><div class="top"><div><div class="nm lk" onclick="openM(${f.id})">${esc(f.name)}${f.img?'<span class="ic">🖼️</span>':""}</div><div class="pg">${f.done?f.pages+" ورقة":""}</div></div></div>
@@ -245,11 +259,12 @@ function renderAdmin(){
  $("aen").textContent=cfg.end?"انتهاء الدوام الساعة "+cfg.end+" (التايمر بيقف تلقائي ويظهر لك الملخص)":"لسه ما حددتش ساعة انتهاء الدوام";
  $("al").innerHTML=cfg.sched.length?cfg.sched.map(s=>`<div class="sc"><span>${s.rep==="daily"?"🔁 كل يوم":"📅 "+s.date} · ⏰ ${s.time}</span><button class="x" onclick="delS(${s.id})">✕</button></div>`).join(""):'<div class="pg">مفيش جدول مضاف</div>';
  $("alog").innerHTML=cfg.log.length?cfg.log.slice().reverse().map(l=>`<div class="sc"><span>🔓 ${dtxt(l.t)}<br><span class="pg">${esc(l.name)}</span></span></div>`).join("")+`<div class="acts" style="margin-top:8px"><button onclick="clrLog()">مسح السجل</button></div>`:'<div class="pg">لسه مفيش حد فتح التايمر بعد الإيقاف</div>';
- $("af").innerHTML=files.length?files.map(f=>`<div class="sc"><span>${esc(f.name)}${f.done?" · "+f.pages+" ورقة":""}</span><span class="bt"><button class="x" title="تصفير الوقت" onclick="resetF(${f.id})">↺</button><button class="x" title="مسح" onclick="delF(${f.id})">🗑</button></span></div>`).join(""):'<div class="pg">مفيش ملفات</div>';
+ $("af").innerHTML=files.length?files.map(f=>`<div class="sc"><span>${esc(f.name)}${f.done?" · "+f.pages+" ورقة":""}</span><span class="bt">${f.done?`<button class="x" title="إعادة فتح" onclick="reopenF(${f.id})">↩</button>`:""}<button class="x" title="تصفير الوقت" onclick="resetF(${f.id})">↺</button><button class="x" title="مسح" onclick="delF(${f.id})">🗑</button></span></div>`).join(""):'<div class="pg">مفيش ملفات</div>';
 }
 function delS(id){cfg.sched=cfg.sched.filter(s=>s.id!==id);saveCfg();renderAdmin()}
 function delF(id){act(id,"del");renderAdmin()}
 function resetF(id){act(id,"reset");renderAdmin()}
+function reopenF(id){act(id,"reopen");renderAdmin();toast("✅ اتعمل إعادة فتح للملف")}
 function clrLog(){if(confirm("مسح سجل الفتح؟")){cfg.log=[];saveCfg();renderAdmin()}}
 $("afa").onclick=()=>{
  const n=$("afn").value.trim(),p=parseInt($("afp").value,10)||0,m=parseFloat($("afm").value)||0,d=$("afd").value;
