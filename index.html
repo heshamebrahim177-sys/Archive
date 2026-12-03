@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حاسبة الأرشيف</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--bd:#e3e1da;--ac:#1d6b57;--acx:#fff;--warn:#b5471f;--ok:#e6f2ed;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--tx:#f0efea;--mut:#a09f99;--bd:#33332f;--ac:#4fb594;--acx:#0d1f19;--warn:#e8845a;--ok:#1b2b25}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.w{max-width:620px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st{text-align:center}.st b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.st span{font-size:12px;color:var(--mut)}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit}
+input.p{flex:0 0 90px}
+button{font-family:inherit;font-size:15px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 14px;cursor:pointer}
+button.pr{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+.f.run{border-color:var(--ac);background:var(--ok)}
+.f .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nm{font-weight:600;word-break:break-all}
+.pg{color:var(--mut);font-size:14px}
+.t{font-size:32px;font-variant-numeric:tabular-nums;font-weight:700;margin:6px 0;direction:ltr;text-align:center}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button{flex:1}
+.rate{font-size:13px;color:var(--mut);text-align:center;margin-top:6px}
+.done .t{font-size:22px;color:var(--mut)}
+.x{border:none;background:none;color:var(--warn);padding:4px 8px;font-size:18px}
+.empty{text-align:center;color:var(--mut);padding:24px}
+h2{font-size:16px;margin:18px 0 8px;color:var(--mut)}
+.tg .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
+.bar{height:12px;background:var(--bd);border-radius:8px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.rem{text-align:center;font-weight:600;font-size:17px}
+.rem.ok{color:var(--ac)}.rem.no{color:var(--warn)}
+.trow{display:flex;align-items:center;gap:8px;justify-content:center;font-size:14px;color:var(--mut);margin-top:8px}
+.trow input{flex:0 0 90px;padding:6px;text-align:center}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>📂 حاسبة الأرشيف</h1>
+<div class="card stats">
+<div class="st"><b id="sp">0</b><span>ورقة</span></div>
+<div class="st"><b id="st" dir="ltr">0:00:00</b><span>إجمالي الوقت</span></div>
+<div class="st"><b id="sr">0</b><span>ورقة / ساعة</span></div>
+</div>
+<div class="card tg">
+<div class="big"><span id="tp">0</span> / <span id="tt">800</span></div>
+<div class="bar"><i id="pb"></i></div>
+<div class="rem" id="rem"></div>
+<div class="trow">التارجت اليومي: <input id="tgi" type="number" inputmode="numeric" min="1"> ورقة · وقت النهاردة: <b id="tdt" dir="ltr">0:00:00</b></div>
+</div>
+<div class="card">
+<div class="row" style="margin-bottom:8px">
+<input id="n" placeholder="اسم الملف (مثلاً 1_8_2008)">
+<input id="c" class="p" type="number" inputmode="numeric" min="1" placeholder="الأوراق">
+</div>
+<button class="pr" style="width:100%" id="add">+ إضافة ملف</button>
+</div>
+<div id="list"></div>
+</div>
+<script>
+const KEY="archive_tracker_v1";
+let files=[];
+try{files=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){files=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(files))}catch(e){}};
+const $=id=>document.getElementById(id);
+const el=f=>f.elapsed+(f.since?Date.now()-f.since:0);
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/3600)+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const rate=(p,ms)=>ms>=10000?Math.round(p/(ms/3600000)):0;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function pause(f){if(f.since){f.elapsed+=Date.now()-f.since;f.since=null}}
+function act(id,a){
+ const f=files.find(x=>x.id===id);if(!f)return;
+ if(a==="start"){files.forEach(pause);f.since=Date.now()}
+ else if(a==="pause")pause(f);
+ else if(a==="done"){pause(f);f.done=true;f.doneAt=Date.now()}
+ else if(a==="reopen")f.done=false;
+ else if(a==="reset"){if(confirm("تصفير الوقت؟")){f.elapsed=0;f.since=null}}
+ else if(a==="del"){if(confirm("حذف الملف؟"))files=files.filter(x=>x.id!==id)}
+ save();render();
+}
+function card(f){
+ const run=!!f.since;
+ let b;
+ if(f.done)b=`<button onclick="act(${f.id},'reopen')">إعادة فتح</button>`;
+ else b=(run?`<button onclick="act(${f.id},'pause')">⏸ إيقاف مؤقت</button>`:`<button class="pr" onclick="act(${f.id},'start')">▶ ${f.elapsed?"استكمال":"ابدأ"}</button>`)
+  +`<button onclick="act(${f.id},'done')">✓ خلصت</button>`+(f.elapsed&&!run?`<button onclick="act(${f.id},'reset')">↺</button>`:"");
+ return `<div class="card f ${run?"run":""} ${f.done?"done":""}"><div class="top"><div><div class="nm">${esc(f.name)}</div><div class="pg">${f.pages} ورقة</div></div><button class="x" onclick="act(${f.id},'del')">✕</button></div>
+ <div class="t" data-id="${f.id}">${fmt(el(f))}</div>
+ <div class="rate" data-r="${f.id}">${f.done||run||f.elapsed?rate(f.pages,el(f))+" ورقة / ساعة":""}</div>
+ <div class="acts">${b}</div></div>`;
+}
+function render(){
+ const a=files.filter(f=>!f.done),d=files.filter(f=>f.done);
+ let h=a.map(card).join("");
+ if(!files.length)h='<div class="empty">ضيف أول ملف وابدأ التايمر</div>';
+ if(d.length)h+="<h2>المنتهية ("+d.length+")</h2>"+d.map(card).join("");
+ $("list").innerHTML=h;tick();
+}
+function tick(){
+ let p=0,t=0;
+ files.forEach(f=>{
+  const ms=el(f);
+  if(f.done||f.elapsed||f.since){p+=f.done?f.pages:0}
+  if(f.done)t+=ms;
+  const e=document.querySelector(`[data-id="${f.id}"]`);if(e)e.textContent=fmt(ms);
+  const r=document.querySelector(`[data-r="${f.id}"]`);if(r&&(f.since||f.done||f.elapsed))r.textContent=rate(f.pages,ms)+" ورقة / ساعة";
+ });
+ $("sp").textContent=p;$("st").textContent=fmt(t);$("sr").textContent=rate(p,t);
+ let tp=0,tm=0;const td=new Date().toDateString();
+ files.forEach(f=>{if(f.done&&(!f.doneAt||new Date(f.doneAt).toDateString()===td)){tp+=f.pages;tm+=el(f)}});
+ $("tp").textContent=tp;$("tt").textContent=target;$("tdt").textContent=fmt(tm);
+ $("pb").style.width=Math.min(100,tp/target*100)+"%";
+ const r=$("rem");
+ if(tp>=target){r.className="rem ok";r.textContent="✅ حققت التارجت"+(tp>target?" وزيادة "+(tp-target)+" ورقة":"")}
+ else{r.className="rem no";r.textContent="ناقصك "+(target-tp)+" ورقة"}
+}
+$("add").onclick=()=>{
+ const n=$("n").value.trim(),c=parseInt($("c").value,10);
+ if(!n||!c||c<1){alert("اكتب اسم الملف وعدد الأوراق");return}
+ files.unshift({id:Date.now(),name:n,pages:c,elapsed:0,since:null,done:false});
+ $("n").value="";$("c").value="";save();render();
+};
+let target=800;
+try{const s=parseInt(localStorage.getItem(KEY+"_target"),10);if(s>0)target=s}catch(e){}
+$("tgi").value=target;
+$("tgi").oninput=()=>{const v=parseInt($("tgi").value,10);if(v>0){target=v;try{localStorage.setItem(KEY+"_target",v)}catch(e){}tick()}};
+setInterval(tick,1000);
+render();
+</script>
+</body>
+</html>
